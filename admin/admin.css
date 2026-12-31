@@ -8,8 +8,6 @@ summary { cursor: pointer; }
 .help ol { padding-inline-start: 1.4rem; }
 a { color: var(--navy); }
 
-.check { display: flex; gap: .6rem; align-items: center; margin: 0 0 .75rem; }
-.check input { width: 1.2rem; height: 1.2rem; margin: 0; accent-color: var(--green); }
 
 .item { border: 1px solid var(--line); border-radius: 10px; background: var(--card); margin-bottom: .75rem; }
 .item > summary { padding: .8rem 1rem; color: var(--navy); font-weight: 600; }
@@ -27,7 +25,6 @@ a { color: var(--navy); }
 .link.danger { color: var(--error); }
 .links { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; margin-top: 1.5rem; }
 
-.button:disabled { border-color: transparent; background: #d8d3c5; color: #5b6871; cursor: default; }
 #message { margin: 0 0 .5rem; }
 #message:empty { display: none; }
 #message.bad { color: var(--error); font-weight: 500; }

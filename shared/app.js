@@ -56,7 +56,7 @@ document.getElementById("app").outerHTML = `
       <p class="error" id="textError" role="alert" hidden>اكتب كلمتك، أو اختر إحدى العبارات الجاهزة.</p>
     </fieldset>
 
-    <p class="privacy">صورتك وبياناتك تبقى على جهازك، ولا تُرسل إلى أي مكان.</p>
+    <p class="privacy">صورتك واسمك وكلمتك تبقى على جهازك، ولا تُرسل إلى أي مكان. نعدّ الزيارات والبطاقات والحفظ والمشاركة والعبارات المختارة بأرقام مجمّعة، بلا أسماء ولا صور.</p>
     <div class="submit"><button class="button" type="submit">جهّز بطاقتي</button></div>
   </form>
 </main>
@@ -427,6 +427,7 @@ $("role").addEventListener("input", refresh);
 
 const dialog = $("result");
 let resultFile;
+let countedCard;
 
 $("form").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -458,11 +459,20 @@ $("form").addEventListener("submit", async (event) => {
     $("saveHint").textContent = "لحفظها في ألبوم الصور، اضغط «مشاركة» ثم «حفظ الصورة».";
   }
   dialog.showModal();
+
+  // going back for a small fix isn't a new card
+  const made = `${$("name").value.trim()}\n${currentQuote().text}`;
+  if (made !== countedCard) {
+    countedCard = made;
+    count(SETTINGS.id, "card", state.quote === "own" ? "own" : quoteCode(currentQuote().text));
+  }
 });
 
+$("save").addEventListener("click", () => count(SETTINGS.id, "save"));
 $("share").addEventListener("click", async () => {
   try {
     await navigator.share({ files: [resultFile] });
+    count(SETTINGS.id, "share");
   } catch (error) {
     if (error.name !== "AbortError") $("share").hidden = true;
   }

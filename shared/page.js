@@ -17,6 +17,7 @@ if (isClosed(SETTINGS)) {
   document.getElementById("app").replaceWith(main);
 } else {
   document.querySelector("h1").textContent = `اصنع بطاقتك في ${SETTINGS.title}`;
+  countVisit(SETTINGS.id);
   const script = document.createElement("script");
   script.src = "../shared/app.js";
   document.body.append(script);
