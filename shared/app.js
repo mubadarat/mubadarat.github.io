@@ -2,7 +2,8 @@
 
 // Draws the card of one initiative. Its folder's config.js says where things go.
 const CONFIG = window.INITIATIVE;
-const { size: SIZE, photo: PHOTO, name: NAME, role: ROLE, quote: QUOTE, quotes: QUOTES } = CONFIG;
+const { size: SIZE, photo: PHOTO, name: NAME, role: ROLE, quote: QUOTE } = CONFIG;
+const QUOTES = SETTINGS.quotes;
 const EXPORT_SCALE = 1.5; // keeps the text sharp: 1881 px for a 1254 px template
 
 document.getElementById("app").outerHTML = `
@@ -34,20 +35,24 @@ document.getElementById("app").outerHTML = `
       <label for="name">الاسم كما يظهر على البطاقة</label>
       <input id="name" type="text" maxlength="40" autocomplete="name" aria-describedby="nameError">
       <p class="error" id="nameError" role="alert" hidden>اكتب اسمك ليظهر على البطاقة.</p>
-      <label for="role">الصفة أو العمل (اختياري)</label>
-      <textarea id="role" rows="2" maxlength="90"></textarea>
+      <div id="roleRow">
+        <label for="role">الصفة أو العمل (اختياري)</label>
+        <textarea id="role" rows="2" maxlength="90"></textarea>
+      </div>
     </fieldset>
 
     <fieldset>
       <legend>كلمتك</legend>
       <div id="quotes"></div>
-      <label class="option">
+      <label class="option" id="ownOption">
         <input type="radio" name="quote" value="own" id="ownRadio">
         <span>أكتب كلمتي بنفسي</span>
       </label>
+      <div id="ownRow">
       <label for="own" class="sr">نص كلمتك</label>
       <textarea id="own" rows="5" maxlength="450" placeholder="اكتب نصك هنا" aria-describedby="count textError"></textarea>
       <p class="hint"><span id="count">0</span> من 450 حرفًا</p>
+      </div>
       <p class="error" id="textError" role="alert" hidden>اكتب كلمتك، أو اختر إحدى العبارات الجاهزة.</p>
     </fieldset>
 
@@ -382,6 +387,15 @@ QUOTES.forEach((quote, i) => {
   label.append(input, text);
   $("quotes").append(label);
 });
+
+// what the admin panel turned off
+$("roleRow").hidden = !SETTINGS.role;
+$("ownRow").hidden = $("ownOption").hidden = !SETTINGS.ownText;
+if (!QUOTES.length) {
+  state.quote = "own";
+  $("ownRadio").checked = true;
+  $("ownOption").hidden = true;
+}
 
 function showError(field, error, show) {
   error.hidden = !show;

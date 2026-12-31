@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>لوحة التحكم | مبادرات</title>
+<meta name="theme-color" content="#123a5a">
+<link rel="icon" href="../shared/icon.svg">
+<link rel="stylesheet" href="../shared/style.css">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<header>
+  <h1>لوحة التحكم</h1>
+  <p id="who">ادخل بمفتاح GitHub لتعديل المبادرات.</p>
+</header>
+
+<main class="admin">
+  <form id="login">
+    <label for="token">مفتاح GitHub</label>
+    <input id="token" type="password" autocomplete="off" spellcheck="false" dir="ltr" required aria-describedby="loginError">
+    <label class="check"><input type="checkbox" id="remember"> تذكّرني على هذا الجهاز</label>
+    <p class="error" id="loginError" role="alert" hidden></p>
+    <button class="button" type="submit" id="enter">دخول</button>
+
+    <details class="help">
+      <summary>ليس لديك مفتاح؟</summary>
+      <ol>
+        <li>افتح <a href="https://github.com/settings/personal-access-tokens/new?name=Mubadarat%20admin&amp;description=Admin%20panel%20of%20mubadarat.github.io&amp;target_name=mubadarat&amp;expires_in=90&amp;contents=write" target="_blank" rel="noopener">صفحة إنشاء المفتاح</a>. الصلاحية ومدة 90 يومًا مختارتان مسبقًا.</li>
+        <li>تحت Repository access اختر Only select repositories، ثم <span dir="ltr">mubadarat.github.io</span>.</li>
+        <li>اضغط Generate token، وانسخ المفتاح إلى الخانة هنا.</li>
+      </ol>
+      <p>المفتاح مثل كلمة السر، فلا ترسله لأحد. يُحفظ في متصفحك فقط، ويُرسل إلى GitHub وحده.</p>
+    </details>
+  </form>
+
+  <form id="panel" novalidate hidden>
+    <h2>المبادرات</h2>
+    <div id="items"></div>
+
+    <h2>الصفحة الرئيسية</h2>
+    <label for="siteTitle">العنوان</label>
+    <input id="siteTitle" type="text" maxlength="60">
+    <label for="siteDescription">الوصف</label>
+    <textarea id="siteDescription" rows="2" maxlength="160"></textarea>
+
+    <p class="links">
+      <a href="../" target="_blank">فتح الموقع</a>
+      <a href="https://github.com/mubadarat/mubadarat.github.io/commits/main/data.js" target="_blank" rel="noopener">التعديلات السابقة</a>
+      <button type="button" class="link" id="logout">تسجيل الخروج</button>
+    </p>
+
+    <div class="submit">
+      <p id="message" role="status"></p>
+      <button class="button" type="submit" id="saveButton" disabled>حفظ التعديلات</button>
+    </div>
+  </form>
+</main>
+
+<noscript><p class="error">تحتاج لوحة التحكم إلى تفعيل JavaScript.</p></noscript>
+<script src="../shared/site.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

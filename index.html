@@ -21,18 +21,15 @@
 <body>
 <header>
   <h1>مبادرات</h1>
-  <p>اختر مبادرة، واصنع بطاقتك فيها باسمك وصورتك وكلمتك.</p>
+  <p id="intro">اختر مبادرة، واصنع بطاقتك فيها باسمك وصورتك وكلمتك.</p>
 </header>
 <main>
-  <ul class="initiatives">
-    <li>
-      <a href="tabayyanu/">
-        <img src="tabayyanu/preview.jpg" width="1200" height="630" alt="">
-        <h2>مبادرة تبيّنوا</h2>
-        <p>كلمة تُطفئ فتنة، وتجمع أهل الرقة.</p>
-      </a>
-    </li>
-  </ul>
+  <ul class="initiatives" id="list"></ul>
+  <p class="empty" id="empty" hidden>لا توجد مبادرات مفتوحة حاليًا.</p>
 </main>
+<noscript><p class="error">يحتاج هذا الموقع إلى تفعيل JavaScript.</p></noscript>
+<script src="data.js"></script>
+<script src="shared/site.js"></script>
+<script src="shared/home.js"></script>
 </body>
 </html>
