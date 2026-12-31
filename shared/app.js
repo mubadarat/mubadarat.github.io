@@ -1,25 +1,77 @@
 "use strict";
 
-// Every coordinate is in template pixels (1254 x 1254).
-const SIZE = 1254;
-const EXPORT_SCALE = 1.5; // 1881 px: keeps the text sharp
-const INK = "#123a5a";
-const GREEN = "#456340";
-const PHOTO = { x: 230.5, y: 592, r: 171, bottom: 182, cut: 763 };
-const LEAVES = { x: 56, y: 596 };
-const NAME = { x: 219.5, y: 799, width: 296 };
-const ROLE = { x: 219.5, top: 912, width: 336 };
-const QUOTE = {
-  x: 824, y: 717, width: 660, top: 528, bottom: 982,
-  // the two quote marks take the corners, so lines beside them are shorter
-  markTop: 526, markBottom: 908, narrow: 490,
-};
+// Draws the card of one initiative. Its folder's config.js says where things go.
+const CONFIG = window.INITIATIVE;
+const { size: SIZE, photo: PHOTO, name: NAME, role: ROLE, quote: QUOTE, quotes: QUOTES } = CONFIG;
+const EXPORT_SCALE = 1.5; // keeps the text sharp: 1881 px for a 1254 px template
+
+document.getElementById("app").outerHTML = `
+<main class="maker">
+  <section class="preview" aria-label="معاينة البطاقة">
+    <canvas id="card" width="1254" height="1254" role="img" aria-label="معاينة بطاقتك"></canvas>
+  </section>
+
+  <form id="form" novalidate>
+    <fieldset>
+      <legend>صورتك</legend>
+      <div class="photo">
+        <canvas id="crop" width="440" height="440" aria-label="اسحب الصورة لضبط موضعها" hidden></canvas>
+        <div class="photo-controls">
+          <label class="button secondary" for="file" id="fileLabel">اختر صورة</label>
+          <input id="file" type="file" accept="image/*">
+          <div id="zoomRow" hidden>
+            <label for="zoom">التكبير</label>
+            <input id="zoom" type="range" min="1" max="4" step="0.01" value="1">
+          </div>
+          <p class="hint" id="photoHint">يمكنك المتابعة من دون صورة.</p>
+        </div>
+      </div>
+      <p class="error" id="photoError" role="alert" hidden></p>
+    </fieldset>
+
+    <fieldset>
+      <legend>اسمك</legend>
+      <label for="name">الاسم كما يظهر على البطاقة</label>
+      <input id="name" type="text" maxlength="40" autocomplete="name" aria-describedby="nameError">
+      <p class="error" id="nameError" role="alert" hidden>اكتب اسمك ليظهر على البطاقة.</p>
+      <label for="role">الصفة أو العمل (اختياري)</label>
+      <textarea id="role" rows="2" maxlength="90"></textarea>
+    </fieldset>
+
+    <fieldset>
+      <legend>كلمتك</legend>
+      <div id="quotes"></div>
+      <label class="option">
+        <input type="radio" name="quote" value="own" id="ownRadio">
+        <span>أكتب كلمتي بنفسي</span>
+      </label>
+      <label for="own" class="sr">نص كلمتك</label>
+      <textarea id="own" rows="5" maxlength="450" placeholder="اكتب نصك هنا" aria-describedby="count textError"></textarea>
+      <p class="hint"><span id="count">0</span> من 450 حرفًا</p>
+      <p class="error" id="textError" role="alert" hidden>اكتب كلمتك، أو اختر إحدى العبارات الجاهزة.</p>
+    </fieldset>
+
+    <p class="privacy">صورتك وبياناتك تبقى على جهازك، ولا تُرسل إلى أي مكان.</p>
+    <div class="submit"><button class="button" type="submit">جهّز بطاقتي</button></div>
+  </form>
+</main>
+
+<dialog id="result" aria-labelledby="resultTitle">
+  <h2 id="resultTitle">بطاقتك جاهزة</h2>
+  <img id="resultImg" alt="بطاقتك النهائية">
+  <p class="hint" id="saveHint">إذا لم يعمل زر الحفظ، فاضغط مطوّلًا على الصورة واختر حفظها.</p>
+  <div class="actions">
+    <a class="button" id="save" download>حفظ الصورة</a>
+    <button class="button secondary" id="share" type="button" hidden>مشاركة</button>
+    <button class="button plain" id="close" type="button">رجوع للتعديل</button>
+  </div>
+</dialog>`;
 
 const $ = (id) => document.getElementById(id);
 const card = $("card");
 const crop = $("crop");
 const state = { photo: null, zoom: 1, dx: 0, dy: 0, quote: 0 };
-let template, leaves;
+let template, overlay;
 
 /* ---------- text ---------- */
 
@@ -61,7 +113,7 @@ function wrap(ctx, text, widthAt) {
 }
 
 function layoutQuote(ctx, text, source) {
-  for (let size = 56; ; size -= 1) {
+  for (let size = QUOTE.size; ; size -= 1) {
     const step = size * 1.56;
     const extra = source ? size * 1.5 : 0;
     ctx.font = font(size, 600);
@@ -123,20 +175,22 @@ function drawPhoto(ctx, x, y, half) {
 }
 
 function drawSilhouette(ctx) {
+  const { x, y, r } = PHOTO;
+  const u = r / 171;
   ctx.fillStyle = "#e4e4e4";
-  ctx.fillRect(PHOTO.x - 190, PHOTO.y - 190, 380, 380);
+  ctx.fillRect(x - 190 * u, y - 190 * u, 380 * u, 380 * u);
   ctx.fillStyle = "#b9bfc2";
   ctx.beginPath();
-  ctx.arc(PHOTO.x, 555, 58, 0, Math.PI * 2);
+  ctx.arc(x, y - 37 * u, 58 * u, 0, Math.PI * 2);
   ctx.fill();
   ctx.beginPath();
-  ctx.ellipse(PHOTO.x, 772, 112, 128, 0, 0, Math.PI * 2);
+  ctx.ellipse(x, y + 180 * u, 112 * u, 128 * u, 0, 0, Math.PI * 2);
   ctx.fill();
 }
 
 function currentQuote() {
   if (state.quote === "own") return { text: $("own").value.trim() };
-  return window.QUOTES[state.quote];
+  return QUOTES[state.quote];
 }
 
 function drawCard(canvas, scale) {
@@ -148,22 +202,22 @@ function drawCard(canvas, scale) {
 
   ctx.save();
   ctx.beginPath();
-  ctx.rect(0, 0, SIZE, PHOTO.cut);
+  ctx.rect(0, 0, SIZE, PHOTO.cut ?? SIZE);
   ctx.clip();
   photoPath(ctx);
   ctx.clip();
-  if (state.photo) drawPhoto(ctx, PHOTO.x, PHOTO.y + 3, PHOTO.bottom);
+  if (state.photo) drawPhoto(ctx, PHOTO.x, PHOTO.y + (PHOTO.shift ?? 0), PHOTO.bottom);
   else drawSilhouette(ctx);
   ctx.restore();
-  ctx.drawImage(leaves, LEAVES.x, LEAVES.y);
+  if (overlay) ctx.drawImage(overlay, CONFIG.overlay.x, CONFIG.overlay.y);
 
   ctx.direction = "rtl";
   ctx.textAlign = "center";
-  ctx.fillStyle = INK;
+  ctx.fillStyle = CONFIG.ink;
 
   const name = $("name").value.trim().replace(/\s+/g, " ");
   if (name) {
-    let size = 36;
+    let size = NAME.size;
     do ctx.font = font(size, 700);
     while (ctx.measureText(name).width > NAME.width && --size > 20);
     const lines = wrap(ctx, name, () => NAME.width).slice(0, 2);
@@ -179,10 +233,10 @@ function drawCard(canvas, scale) {
       return wrap(ctx, role, () => ROLE.width);
     };
     // slightly smaller type is better than one word alone on a line
-    let size = 24;
-    while (size > 19 && layout(size).length > typed) size -= 0.5;
-    if (layout(size).length > typed) size = 22;
-    while (size > 14 && layout(size).length * size * 1.45 > 100) size -= 0.5;
+    let size = ROLE.size;
+    while (size > ROLE.size - 5 && layout(size).length > typed) size -= 0.5;
+    if (layout(size).length > typed) size = ROLE.size - 2;
+    while (size > 14 && layout(size).length * size * 1.45 > ROLE.height) size -= 0.5;
     const lines = layout(size);
     drawLines(ctx, lines, ROLE.x, ROLE.top, size * 1.45, size);
   }
@@ -195,7 +249,7 @@ function drawCard(canvas, scale) {
     if (source) {
       const small = Math.max(20, q.size * 0.55);
       ctx.font = font(small, 500);
-      ctx.fillStyle = GREEN;
+      ctx.fillStyle = CONFIG.accent;
       drawLines(ctx, [source], QUOTE.x, q.top + q.lines.length * q.step + q.size * 0.3, q.size * 1.2, small);
     }
   }
@@ -313,7 +367,7 @@ for (const type of ["pointerup", "pointercancel"]) {
 
 /* ---------- form ---------- */
 
-window.QUOTES.forEach((quote, i) => {
+QUOTES.forEach((quote, i) => {
   const label = document.createElement("label");
   label.className = "option";
   const input = document.createElement("input");
@@ -379,9 +433,10 @@ $("form").addEventListener("submit", async (event) => {
   // a data: URL, because in-app browsers often can't save a blob: image
   const url = canvas.toDataURL("image/jpeg", 0.92);
   const bytes = Uint8Array.from(atob(url.split(",")[1]), (c) => c.charCodeAt(0));
-  resultFile = new File([bytes], "tabayyanu-card.jpg", { type: "image/jpeg" });
+  resultFile = new File([bytes], CONFIG.fileName, { type: "image/jpeg" });
   if ($("save").href.startsWith("blob:")) URL.revokeObjectURL($("save").href);
   $("save").href = URL.createObjectURL(resultFile);
+  $("save").download = CONFIG.fileName;
   $("resultImg").src = url;
   $("share").hidden = !navigator.canShare?.({ files: [resultFile] });
   // on iPhone a download lands in Files; the share sheet can save to Photos
@@ -408,9 +463,9 @@ $("close").addEventListener("click", () => dialog.close());
     document.fonts.load(font(40, 600), "abc 123"),
   ]).catch(() => {}); // without the font, the card still works with a system one
   try {
-    [template, leaves] = await Promise.all([
-      loadImage("assets/template.jpg"),
-      loadImage("assets/leaves.png"),
+    [template, overlay] = await Promise.all([
+      loadImage(CONFIG.template),
+      CONFIG.overlay && loadImage(CONFIG.overlay.src),
       fonts,
     ]);
     refresh();
