@@ -8,6 +8,7 @@ const PREFIX = "window.SITE = ";
 
 const $ = (id) => document.getElementById(id);
 let token = "";
+let author = null;
 let data; // what the form shows
 let saved; // the same as last read or written, as text
 let sha; // version of data.js the edits are based on
@@ -232,6 +233,7 @@ async function load() {
 
 function forget() {
   token = "";
+  author = null;
   localStorage.removeItem(KEY);
   sessionStorage.removeItem(KEY);
 }
@@ -242,6 +244,9 @@ async function enter() {
   try {
     const repo = await api(REPO);
     if (!repo.permissions?.push) throw new ApiError(403);
+    // Without an author, GitHub signs the public commit with the owner's real email.
+    const user = await api("https://api.github.com/user");
+    author = { name: user.login, email: `${user.id}+${user.login}@users.noreply.github.com` };
     await load();
     return true;
   } catch (error) {
@@ -279,6 +284,8 @@ $("panel").addEventListener("submit", async (event) => {
         content: encode(JSON.parse(sent)),
         sha,
         branch: "main",
+        author,
+        committer: author,
       }),
     });
     sha = result.content.sha;
