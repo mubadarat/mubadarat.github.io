@@ -6,7 +6,7 @@ window.SITE = {
       "id": "tabayyanu",
       "title": "مبادرة تبيّنوا",
       "description": "كلمة تُطفئ فتنة، وتجمع أهل الرقة.",
-      "status": "visible",
+      "status": "closed",
       "endDate": "",
       "closedMessage": "",
       "ownText": true,
